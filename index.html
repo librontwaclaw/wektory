@@ -2,47 +2,343 @@
 <html lang="pl">
 <head>
 <meta charset="UTF-8">
-<title>Generator wektorów sił – Dynamika 6</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generator wektorów sił – Dynamika</title>
 <style>
-  body { font-family: Arial, sans-serif; text-align: center; background: #f4f6f9; margin: 20px; color: #1f2937; }
-  h2 { color: #1e3a8a; margin-bottom: 5px; }
-  .subtitle { color: #4b5563; margin-top: 0; font-size: 14px; }
-  .controls { background: white; display: inline-flex; align-items: center; gap: 18px; padding: 12px 22px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin: 10px 0 20px 0; flex-wrap: wrap; justify-content: center; }
-  .slider-group { display: flex; align-items: center; gap: 10px; font-weight: bold; font-size: 15px; }
-  input[type=range] { width: 180px; cursor: pointer; }
-  .nr-badge { background: #2563eb; color: white; padding: 4px 12px; border-radius: 6px; font-size: 16px; min-width: 24px; }
-  button { padding: 9px 15px; font-size: 14px; font-weight: bold; cursor: pointer; border: none; border-radius: 6px; transition: 0.2s; }
-  .btn-reshuffle { background: #4f46e5; color: white; }
-  .btn-reshuffle:hover { background: #4338ca; }
-  .grid { display: grid; grid-template-columns: repeat(3, 285px); gap: 20px; justify-content: center; }
-  @media (max-width: 920px) { .grid { grid-template-columns: repeat(2, 285px); } }
-  @media (max-width: 620px) { .grid { grid-template-columns: 285px; } }
-  .card { background: white; padding: 12px; border-radius: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); position: relative; }
-  .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-  .card-title { font-weight: bold; font-size: 15px; color: #111827; }
-  .scale-badge { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; padding: 2px 8px; border-radius: 5px; font-size: 12px; font-weight: bold; }
-  canvas { border: 1px solid #cbd5e1; background: #fff; border-radius: 4px; }
-  .ans-text { font-size: 12.5px; color: #065f46; font-weight: bold; margin-top: 8px; min-height: 54px; line-height: 1.4; background: #ecfdf5; padding: 6px; border-radius: 5px; display: none; text-align: left; }
-  .ans-text.visible { display: block; }
-  .type-tag { display: inline-block; font-size: 11px; padding: 1px 6px; border-radius: 4px; background: #d1fae5; color: #065f46; margin-bottom: 3px; }
+  :root {
+    --bg-page: #f1f5f9;
+    --bg-card: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --border-color: #e2e8f0;
+    --accent: #ea580c;
+    --accent-hover: #c2410c;
+    --accent-soft: #fff7ed;
+    --primary-dark: #1e293b;
+    --primary-mid: #334155;
+    --shadow-md: 0 12px 28px -6px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+    --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg-page);
+    color: var(--text-main);
+    margin: 0;
+    padding: 24px 16px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .app-shell {
+    width: 100%;
+    max-width: 980px;
+    background: var(--bg-card);
+    border-radius: 20px;
+    box-shadow: var(--shadow-md);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+  }
+
+  .lab-header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    color: #ffffff;
+    padding: 20px 28px;
+    text-align: center;
+    border-bottom: 3px solid var(--accent);
+  }
+
+  .lab-badge {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fdba74;
+    padding: 4px 12px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }
+
+  h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .lab-body {
+    padding: 24px 28px 28px;
+  }
+
+  /* Panel sterowania: suwak po lewej, przycisk losowania po prawej */
+  .controls {
+    background: #f8fafc;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 14px 20px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 18px;
+  }
+
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+  }
+
+  .slider-group label {
+    white-space: nowrap;
+  }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex-grow: 1;
+    max-width: 260px;
+    height: 8px;
+    background: #cbd5e1;
+    border-radius: 999px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.45);
+    cursor: pointer;
+    transition: transform 0.15s ease, background-color 0.15s ease;
+  }
+
+  input[type=range]::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+    background: var(--accent-hover);
+  }
+
+  input[type=range]::-moz-range-thumb {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 3px solid #ffffff;
+    box-shadow: 0 2px 6px rgba(234, 88, 12, 0.45);
+    cursor: pointer;
+  }
+
+  .nr-badge {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid #fed7aa;
+    padding: 4px 12px;
+    border-radius: 10px;
+    font-size: 1.25rem;
+    font-weight: 800;
+    min-width: 46px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    padding: 10px 18px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    transition: transform 0.1s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+    user-select: none;
+  }
+
+  .btn-reshuffle {
+    background: linear-gradient(145deg, #f97316 0%, #ea580c 100%);
+    color: #ffffff;
+    box-shadow: 0 6px 14px -4px rgba(234, 88, 12, 0.45);
+    white-space: nowrap;
+  }
+
+  .btn-reshuffle:hover {
+    background: linear-gradient(145deg, #ea580c 0%, #c2410c 100%);
+    transform: translateY(-1px);
+  }
+
+  .btn-reshuffle:active {
+    transform: scale(0.97);
+  }
+
+  /* Siatka 6 kart */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+
+  @media (max-width: 900px) {
+    .grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 620px) {
+    .lab-body {
+      padding: 18px 16px 22px;
+    }
+
+    .controls {
+      grid-template-columns: 1fr;
+      justify-items: center;
+    }
+
+    .slider-group {
+      width: 100%;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .btn-reshuffle {
+      width: 100%;
+    }
+
+    .grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .card {
+    background: #ffffff;
+    padding: 14px;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .card-header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .card-title {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--text-main);
+  }
+
+  .scale-badge {
+    background: var(--accent-soft);
+    color: var(--accent-hover);
+    border: 1px solid #fed7aa;
+    padding: 3px 9px;
+    border-radius: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  canvas {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    border-radius: 10px;
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .ans-text {
+    width: 100%;
+    font-size: 0.8rem;
+    color: #065f46;
+    font-weight: 600;
+    margin-top: 10px;
+    min-height: 56px;
+    line-height: 1.45;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    padding: 8px 10px;
+    border-radius: 10px;
+    display: none;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ans-text.visible {
+    display: block;
+  }
+
+  .type-tag {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: #d1fae5;
+    color: #065f46;
+    margin-bottom: 4px;
+  }
+
+  .footer {
+    margin-top: 20px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
 </style>
 </head>
 <body>
 
-<h2>Składanie wektorów sił – E-laboratorium</h2>
-<center>&copy Wacław Libront * Bobowa 2026</center>
+<div class="app-shell">
+  <header class="lab-header">
+ 
+    <h2>e-Laboratorium Fizyczne. Składanie wektorów sił.</h2>
+  </header>
 
+  <main class="lab-body">
+    <div class="controls">
+      <div class="slider-group">
+        <label for="journalNr">Numer z dziennika:</label>
+        <input type="range" id="journalNr" min="1" max="36" value="1" oninput="updateView()">
+        <span class="nr-badge" id="nrDisplay">1</span>
+      </div>
+      <button class="btn-reshuffle" onclick="reshuffleSession()">&#127922; Losuj</button>
+    </div>
 
-<div class="controls">
-  <div class="slider-group">
-    <label for="journalNr">Numer z dziennika:</label>
-    <input type="range" id="journalNr" min="1" max="36" value="1" oninput="updateView()">
-    <span class="nr-badge" id="nrDisplay">1</span>
-  </div>
-  <button class="btn-reshuffle" onclick="reshuffleSession()">🎲 Losuj</button>
+    <div class="grid" id="board"></div>
+
+    <div class="footer">&copy; Wacław Libront &bull; Bobowa 2026</div>
+  </main>
 </div>
-
-<div class="grid" id="board"></div>
 
 <script>
 let showAns = false;
@@ -193,8 +489,8 @@ function drawSystem(canvas, vectors) {
     ctx.beginPath(); ctx.moveTo(0, i * step); ctx.lineTo(size, i * step); ctx.stroke();
   }
 
-  ctx.fillStyle = '#d1d5db';
-  ctx.strokeStyle = '#374151';
+  ctx.fillStyle = '#cbd5e1';
+  ctx.strokeStyle = '#334155';
   ctx.lineWidth = 2;
   ctx.fillRect(cx - step, cy - step, step * 2, step * 2);
   ctx.strokeRect(cx - step, cy - step, step * 2, step * 2);
